@@ -147,6 +147,19 @@ kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-b
 .links{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
 .links a{color:var(--glow);font-weight:600}
 .rules{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.invwrap{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:640px){.invwrap{grid-template-columns:1fr}}
+.inv{display:grid;grid-template-columns:repeat(4,44px);gap:4px;padding:8px;background:#2b2420;border:1px solid var(--line);border-radius:10px;justify-self:center}
+.inv span{width:44px;height:38px;border-radius:6px;display:grid;place-items:center;font-size:.66rem;font-weight:700;color:#1a1009;text-align:center;line-height:1.1}
+.invlist{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.invlist li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:baseline}
+.invlist .n{font-family:var(--mono);font-weight:700;color:var(--glow)}
+.invlist b{font-weight:600}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.opt .muted{grid-column:1/-1}
+.opt label{flex-direction:row;align-items:center;gap:8px;color:var(--fg);font-size:.9rem}
+.opt input[type=checkbox]{width:18px;height:18px;accent-color:var(--glow)}
 </style>
 <style>body{margin:0}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 </head>
@@ -318,6 +331,17 @@ kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-b
     <p class="muted small" style="margin:0">Your best owned item in each slot, from the OSRS Wiki's ranged table for the Fight Cave. Starts with the lowest option ticked in each slot. Tick everything you own and the page picks your best.</p>
     <div class="wear" id="wear"></div>
     <div class="row"><button class="btn" type="button" id="copyGear">Copy setup</button><button class="btn" type="button" id="resetGear">Reset to lowest</button><span class="muted small" id="gearMsg" aria-live="polite"></span></div>
+  </div>
+  <div class="card">
+    <h2>Inventory</h2>
+    <p class="muted small" style="margin:0">Starts on the plan: 2 Bastion, 7 brews, 14 restores, 3 Anglerfish and 2 Prayer regen. Change the options below if you'd rather bring something else.</p>
+    <div class="invwrap">
+      <div class="inv" id="inv" aria-label="Inventory layout"></div>
+      <ul class="invlist" id="invlist"></ul>
+    </div>
+    <div class="eyebrow">Options</div>
+    <div class="opts" id="invopts"></div>
+    <div class="row"><button class="btn" type="button" id="resetInv">Back to the plan</button></div>
   </div>
   <div id="slots" style="display:flex;flex-direction:column;gap:16px"></div>
 </section>
@@ -597,9 +621,46 @@ function drawGear(){
   $("slots").querySelectorAll(".track").forEach(t=>t.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();e.stopPropagation();t.scrollBy({left:(e.key==="ArrowRight"?1:-1)*t.clientWidth*.8,behavior:"smooth"})}});
 }
 $("resetGear").onclick=()=>{owned=defaultOwned();store.set("fcOwned",owned);drawGear();$("gearMsg").textContent="Back to the lowest option in each slot."};
+
+/* ---------- inventory ---------- */
+const INVOPT={
+  boost:{label:"Ranged boost",plan:"bastion",choices:{
+    bastion:["Bastion potion","Bast","Boosts Ranged and Defence. Sip at wave 31 and again before Jad, and re-sip if the boost wears off.","#7ec8ff"],
+    divbastion:["Divine bastion potion","DBas","Same boost but it doesn't drop for 5 minutes. Each sip costs 10 HP.","#a6d8ff"],
+    ranging:["Ranging potion","Rang","Ranged boost only, no Defence. Cheaper.","#5fb0e8"],
+    divranging:["Divine ranging potion","DRng","Ranged boost that doesn't drop for 5 minutes. Each sip costs 10 HP.","#8cc4ee"]}},
+  food:{label:"Food",plan:"angler",choices:{
+    angler:["Anglerfish","Angl","Can heal you above your max HP. Eat one right before Jad.","#f2a65e"],
+    manta:["Manta ray","Mant","Heals 22. Cheaper, but no overheal.","#d9b08c"],
+    shark:["Shark","Shrk","Heals 20. Cheapest, no overheal.","#c9c9c9"],
+    karambwan:["Cooked karambwan","Kbwn","Heals 18 and can be eaten in the same tick as a brew for a big emergency heal.","#c98a5e"]}}
+};
+const INVTOG={
+  regen:{label:"Prayer regeneration potions",plan:true,note:"On: 2 Prayer regen, which slowly refill prayer (one at wave 31, one for Jad). Off: 2 more Super restores instead."},
+  chins:{label:"Chinchompas for Jad's healers",plan:false,note:"On: swaps 1 Super restore for a stack of red chins, so one throw tags all four healers. Not needed if you pull the healers around Italy Rock."}
+};
+let invSet=Object.assign({boost:"bastion",food:"angler",regen:true,chins:false},store.get("fcInv",{}));
+function invItems(){
+  const b=INVOPT.boost.choices[invSet.boost]||INVOPT.boost.choices.bastion, f=INVOPT.food.choices[invSet.food]||INVOPT.food.choices.angler;
+  let restores=14+(invSet.regen?0:2)-(invSet.chins?1:0);
+  const L=[[2,b[0],b[1],b[2],b[3]],[7,"Saradomin brew","Brew","Main healing. It lowers your other stats, so follow every two sips with a restore.","#f4d35e"],[restores,"Super restore","Rest","Prayer points, and undoes the brew drain. Sip when prayer gets to about a third.","#e98fc3"],[3,f[0],f[1],f[2],f[3]]];
+  if(invSet.regen)L.push([2,"Prayer regeneration potion","PRgn","Slowly refills prayer. Drink one at wave 31 and save one for Jad.","#b9a2ff"]);
+  if(invSet.chins)L.push([1,"Red chinchompas (stack)","Chin","One throw tags all four Jad healers. Swap to them when the healers come out, then back to your weapon.","#ff7a5c"]);
+  return L;
+}
+function drawInv(){
+  const L=invItems();
+  $("inv").innerHTML=L.flatMap(([n,,ab,,c])=>Array.from({length:n},()=>`<span style="background:${c}">${ab}</span>`)).join("");
+  $("invlist").innerHTML=L.map(([n,name,,note])=>`<li><span class="n">${n}×</span><div><b>${esc(name)}</b><div class="muted small">${esc(note)}</div></div></li>`).join("");
+  $("invopts").innerHTML=Object.entries(INVOPT).map(([k,o])=>`<div class="opt"><label for="io-${k}">${o.label}</label><select id="io-${k}" data-k="${k}">${Object.entries(o.choices).map(([v,c])=>`<option value="${v}"${invSet[k]===v?" selected":""}>${c[0]}${v===o.plan?" (plan)":""}</option>`).join("")}</select></div>`).join("")
+   +Object.entries(INVTOG).map(([k,o])=>`<div class="opt"><label><input type="checkbox" data-t="${k}"${invSet[k]?" checked":""}> ${o.label}${o.plan?" (plan)":""}</label><span></span><span class="muted small">${o.note}</span></div>`).join("");
+  $("invopts").querySelectorAll("select").forEach(s=>s.onchange=()=>{invSet[s.dataset.k]=s.value;store.set("fcInv",invSet);drawInv()});
+  $("invopts").querySelectorAll("input[data-t]").forEach(c=>c.onchange=()=>{invSet[c.dataset.t]=c.checked;store.set("fcInv",invSet);drawInv()});
+}
+$("resetInv").onclick=()=>{invSet={boost:"bastion",food:"angler",regen:true,chins:false};store.set("fcInv",invSet);drawInv()};
 $("copyGear").onclick=()=>{
   const wp=weaponNow();
-  const t="Fire cape setup\n"+GEAR.filter(g=>slotActive(g,wp)).map(g=>{const b=bestOwned(g);return g.slot+": "+(b?b[0]:"-")}).join("\n");
+  const t="Fire cape setup\n"+GEAR.filter(g=>slotActive(g,wp)).map(g=>{const b=bestOwned(g);return g.slot+": "+(b?b[0]:"-")}).join("\n")+"\n\nInventory\n"+invItems().map(([n,name])=>n+" x "+name).join("\n");
   try{navigator.clipboard.writeText(t).then(()=>$("gearMsg").textContent="Copied.",()=>$("gearMsg").textContent="Copy was blocked. Select the list above instead.")}catch(e){$("gearMsg").textContent="Copy was blocked. Select the list above instead."}
 };
 
@@ -618,7 +679,7 @@ addEventListener("hashchange",syncWake);
 document.addEventListener("visibilitychange",syncWake);
 addEventListener("click",()=>{if(!wakeLock)syncWake()});
 
-show(); drawPick(); render(); drawLog(); drawGear(); tick(); setInterval(tick,1000);
+show(); drawPick(); render(); drawLog(); drawGear(); drawInv(); tick(); setInterval(tick,1000);
 syncWake();
 $("lw").value=state.wave; $("lr").value=state.rot;
 </script>
