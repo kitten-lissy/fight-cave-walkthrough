@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fight Cave Run Sheet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one column run sheet beside the game client. Sticky tab bar, then a single working panel. Dark basalt by choice. */
+:root{
+  --bg:#141112; --panel:#1d191a; --panel2:#262122; --line:#3a3233; --fg:#f1e9e3; --muted:#a8999a;
+  --glow:#ffb26b; --glow-ink:#1a1009; --good:#5fd39a; --bad:#ff6b5e; --warn:#ffd166;
+  --bat:#ff5d5d; --ranger:#ff9a3c; --meleer:#f2d14b; --blob:#55d08f; --mager:#5b97ff; --healer:#f27ac0; --jad:#c9a7ff;
+  --display:"Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--body);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:860px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.topin{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-block:12px}
+h1{font-family:var(--display);font-weight:800;font-size:1.35rem;letter-spacing:-.01em;margin:0;line-height:1.1}
+h1 span{color:var(--glow)}
+nav{display:flex;gap:4px;margin-left:auto}
+nav a{font-weight:600;text-decoration:none;color:var(--muted);padding:6px 12px;border-radius:999px;border:1px solid transparent}
+nav a[aria-current="page"]{color:var(--glow-ink);background:var(--glow)}
+nav a:hover{border-color:var(--line)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+section.view{display:flex;flex-direction:column;gap:20px;padding-top:20px}
+h2{font-family:var(--display);font-weight:600;font-size:1.15rem;margin:0;text-wrap:balance}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+/* Clock */
+.clock{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.bigtime{font-family:var(--mono);font-size:clamp(2.6rem,9vw,4.2rem);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.status{display:inline-flex;align-items:center;gap:8px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);width:fit-content}
+.status.go{background:var(--good);color:#0b1a12;border-color:var(--good)}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor;display:inline-block;flex:none}
+.upcoming{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.slot{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.slot b{font-family:var(--mono);font-size:1.1rem}
+/* Spot pickers */
+.spots{display:flex;flex-wrap:wrap;gap:8px}
+.spot{font:inherit;font-weight:600;font-family:var(--mono);min-width:56px;padding:10px 12px;border-radius:10px;background:var(--panel2);color:var(--fg);border:1px solid var(--line);cursor:pointer}
+.spot[aria-pressed="true"]{background:var(--glow);color:var(--glow-ink);border-color:var(--glow)}
+.verdict{border-radius:12px;padding:14px 16px;font-weight:500}
+.verdict.good{background:color-mix(in srgb,var(--good) 18%,var(--panel));border:1px solid var(--good)}
+.verdict.bad{background:color-mix(in srgb,var(--bad) 16%,var(--panel));border:1px solid var(--bad)}
+.verdict.wait{background:var(--panel2);border:1px dashed var(--line);color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);cursor:pointer}
+.btn.primary{background:var(--glow);color:var(--glow-ink);border-color:var(--glow)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* Run */
+.runbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.rotpick{display:flex;gap:4px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.rotpick button{font:inherit;font-weight:600;border:0;background:transparent;color:var(--muted);padding:6px 12px;border-radius:999px;cursor:pointer}
+.rotpick button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.wavehead{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.wavenum{font-family:var(--display);font-weight:800;font-size:clamp(3rem,12vw,5rem);line-height:.9;font-variant-numeric:tabular-nums}
+.wavenum small{font-size:.3em;font-weight:600;color:var(--muted);display:block;letter-spacing:.08em;text-transform:uppercase;font-family:var(--body)}
+.prayer{display:flex;flex-direction:column;gap:2px}
+.pchip{font-family:var(--display);font-weight:800;font-size:1.6rem;padding:4px 14px;border-radius:10px;width:fit-content}
+.pchip.magic{background:var(--mager);color:#06122b}
+.pchip.missiles{background:var(--ranger);color:#2a1300}
+.pchip.melee{background:var(--meleer);color:#2a2200}
+.pchip.none{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.rungrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+@media (max-width:680px){.rungrid{grid-template-columns:1fr}}
+ol.kill{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;counter-reset:k}
+ol.kill li{counter-increment:k;display:grid;grid-template-columns:28px 14px 1fr auto;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+ol.kill li::before{content:counter(k);font-family:var(--mono);color:var(--muted);font-weight:600}
+ol.kill .sw{width:14px;height:14px;border-radius:4px}
+ol.kill .where{font-family:var(--mono);font-weight:600}
+.grouplabel{font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.notes{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.notes li{padding:8px 12px;border-radius:10px;background:var(--panel2);border-left:3px solid var(--line)}
+.notes li.hot{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--panel2))}
+.next{font-size:.9rem;color:var(--muted)}
+.next b{color:var(--fg)}
+.navbtns{display:flex;gap:8px;align-items:center}
+.navbtns .btn{min-width:110px}
+.jump{width:76px;font:inherit;font-family:var(--mono);padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg)}
+svg.map{width:100%;height:auto;max-width:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.stuck .spot{min-width:48px;padding:7px 10px;font-size:.85rem}
+/* Jad */
+.tells{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.tell{border-radius:12px;padding:14px;border:1px solid var(--line);background:var(--panel2);display:flex;flex-direction:column;gap:6px}
+.tell .p{font-family:var(--display);font-weight:800;font-size:1.3rem}
+.tell.r .p{color:var(--ranger)} .tell.m .p{color:var(--mager)} .tell.x .p{color:var(--bad)}
+ol.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:6px}
+/* Log */
+form.log{display:grid;grid-template-columns:120px 120px 1fr;gap:10px;align-items:end}
+@media (max-width:560px){form.log{grid-template-columns:1fr 1fr}form.log .full{grid-column:1/-1}}
+label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;font-weight:600;color:var(--muted)}
+input,select,textarea{font:inherit;color:var(--fg);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-width:0}
+textarea{min-height:44px;resize:vertical}
+.entries{display:flex;flex-direction:column;gap:8px}
+.entry{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.entry .w{font-family:var(--mono);font-weight:600;font-size:1.1rem}
+.entry .t{min-width:0;overflow-wrap:anywhere}
+.x{font:inherit;background:transparent;border:0;color:var(--muted);cursor:pointer;padding:2px 6px;border-radius:6px}
+.x:hover{color:var(--bad)}
+kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:var(--panel2)}
+@media (prefers-reduced-motion:no-preference){.status.go{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--good) 25%,transparent)}}}
+</style>
+<style>body{margin:0}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap topin">
+  <h1>Fight Cave <span>Run Sheet</span></h1>
+  <nav aria-label="Sections">
+    <a href="#clock" data-v="clock">Enter</a>
+    <a href="#run" data-v="run">Waves</a>
+    <a href="#log" data-v="log">Log</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+
+<section class="view" id="v-clock">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div class="eyebrow">Right now</div>
+      <label for="tz" style="flex-direction:row;align-items:center;gap:8px">Time zone <select id="tz"></select></label>
+    </div>
+    <div class="clock">
+      <div class="bigtime" id="now">--:--:--</div>
+    </div>
+    <div class="status" id="status"><span class="dot"></span><span id="statusText">Working out the rotation…</span></div>
+    <p class="muted small" style="margin:0" id="countdown"></p>
+  </div>
+
+  <div class="card">
+    <h2>Next good minutes</h2>
+    <p class="muted small" style="margin:0">Rotations 2, 5 and 6 spawn Jad south of Italy Rock (SE). Walk in early in the minute in case your clock is a few seconds off.</p>
+    <div class="upcoming" id="upcoming"></div>
+  </div>
+
+  <div class="card">
+    <h2>Check your rotation</h2>
+    <p class="muted small" style="margin:0">Tap where the bat spawned on wave 1, then where the two bats spawned on wave 2.</p>
+    <div class="eyebrow">Wave 1 · one bat</div>
+    <div class="spots" id="w1"></div>
+    <div class="eyebrow">Wave 2 · two bats</div>
+    <div class="spots" id="w2"></div>
+    <div class="verdict wait" id="verdict">Pick the spawns above.</div>
+    <div class="row"><button class="btn primary" id="startRun" disabled>Open wave 3 for this rotation</button><button class="btn" id="clearPick">Clear</button></div>
+  </div>
+</section>
+
+<section class="view" id="v-run" hidden>
+  <div class="runbar">
+    <div class="rotpick" role="group" aria-label="Rotation" id="rotpick"></div>
+    <div class="navbtns" style="margin-left:auto">
+      <button class="btn" id="prev">← Back</button>
+      <input class="jump" id="jump" type="number" min="1" max="63" aria-label="Go to wave">
+      <button class="btn primary" id="nextBtn">Next →</button>
+    </div>
+  </div>
+
+  <div class="card" id="waveCard">
+    <div class="wavehead">
+      <div class="wavenum" id="waveNum"><small>Wave</small>1</div>
+      <div class="prayer"><span class="eyebrow">Pray first</span><span class="pchip none" id="pchip">None</span></div>
+    </div>
+    <div class="rungrid">
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+        <div id="killWrap"></div>
+        <ul class="notes" id="notes"></ul>
+        <div class="next" id="nextPrev"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+        <svg class="map" id="map" viewBox="0 0 100 100" role="img" aria-label="Cave map with this wave's spawns"></svg>
+        <div class="legend">
+          <span><i style="background:var(--bat)"></i>Bat</span><span><i style="background:var(--ranger)"></i>Ranger</span><span><i style="background:var(--meleer)"></i>Meleer</span><span><i style="background:var(--blob)"></i>Blob</span><span><i style="background:var(--mager)"></i>Mager</span><span><i style="background:var(--glow)"></i>You</span>
+        </div>
+        <p class="muted small" style="margin:0">Map is a sketch, not to scale.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="jadCard" hidden>
+    <h2>Jad tells</h2>
+    <div class="tells">
+      <div class="tell r"><span class="p">Missiles</span><span>Slams his front legs down. Cracks appear, a boulder drops.</span></div>
+      <div class="tell m"><span class="p">Magic</span><span>Rears up, front legs dangling, loud inhale. Switch while he's up, before the fire.</span></div>
+      <div class="tell x"><span class="p">Melee</span><span>Only if you stand next to him. No warning, so don't.</span></div>
+    </div>
+    <h2>Steps</h2>
+    <ol class="steps">
+      <li>Start on <b>Protect from Missiles</b>, Jad on screen the whole time.</li>
+      <li>Fix prayer first, then eat. One brew or angler per attack, not several.</li>
+      <li>At half HP, 4 healers spawn. Set the blowpipe to <b>long range</b> and tag each one once.</li>
+      <li>Run around Italy Rock to the Mediterranean. Jad stays stuck at SE, the healers follow you. Kill them.</li>
+      <li>Get back to full HP and prayer, re-pot. Healers only return if Jad heals to full.</li>
+      <li>Blowpipe back to rapid, step out with Jad on screen, finish him.</li>
+    </ol>
+  </div>
+
+  <div class="card stuck">
+    <div class="eyebrow">Stuck from the Mediterranean</div>
+    <p class="muted small" style="margin:0">Mark the spawn spots whose big monsters get stuck on rocks when you stand north of Italy Rock. Kill order then splits into "kill first" and "then". SE is set already. Confirm the rest on a run. Bats are never stuck.</p>
+    <div class="spots" id="stuck"></div>
+  </div>
+  <p class="muted small" style="margin:0">Keys: <kbd>Space</kbd> or <kbd>→</kbd> next wave, <kbd>←</kbd> back.</p>
+</section>
+
+<section class="view" id="v-log" hidden>
+  <div class="card">
+    <h2>Log an attempt</h2>
+    <form class="log" id="logForm">
+      <label for="lw">Wave reached<input id="lw" type="number" min="1" max="63" required></label>
+      <label for="lr">Rotation<select id="lr"><option value="">?</option></select></label>
+      <label class="full" for="ln">What happened<textarea id="ln" placeholder="e.g. ranger at C hit me through Magic on 44"></textarea></label>
+      <div class="row full"><button class="btn primary" type="submit">Save attempt</button><span class="muted small" id="logMsg"></span></div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Past attempts</h2>
+    <p class="muted small" style="margin:0">Saved in this browser only.</p>
+    <div class="entries" id="entries"></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+const DATA = {"waves":{"2":[[[22,"C"]],[[22,"S"],[22,"SE"]],[[45,"SE"]],[[45,"SW"],[22,"C"]],[[45,"C"],[22,"NW"],[22,"SW"]],[[45,"NW"],[45,"SW"]],[[90,"SW"]],[[90,"SE"],[22,"S"]],[[90,"S"],[22,"NW"],[22,"C"]],[[90,"NW"],[45,"C"]],[[90,"C"],[45,"SE"],[22,"SW"]],[[90,"SE"],[45,"SW"],[22,"S"],[22,"NW"]],[[90,"SW"],[45,"S"],[45,"NW"]],[[90,"S"],[90,"NW"]],[[180,"NW"]],[[180,"C"],[22,"S"]],[[180,"S"],[22,"SE"],[22,"SW"]],[[180,"SE"],[45,"SW"]],[[180,"SW"],[45,"C"],[22,"NW"]],[[180,"C"],[45,"NW"],[22,"SW"],[22,"SE"]],[[180,"NW"],[45,"SW"],[45,"SE"]],[[180,"SW"],[90,"SE"]],[[180,"SE"],[90,"S"],[22,"NW"]],[[180,"S"],[90,"NW"],[22,"C"],[22,"SE"]],[[180,"NW"],[90,"C"],[45,"SE"]],[[180,"C"],[90,"SE"],[45,"SW"],[22,"S"]],[[180,"SE"],[90,"SW"],[45,"S"],[22,"NW"],[22,"C"]],[[180,"SW"],[90,"S"],[45,"NW"],[45,"C"]],[[180,"S"],[90,"NW"],[90,"C"]],[[180,"NW"],[180,"C"]],[[360,"C"]],[[360,"S"],[22,"SE"]],[[360,"SE"],[22,"SW"],[22,"C"]],[[360,"SW"],[45,"C"]],[[360,"C"],[45,"NW"],[22,"SW"]],[[360,"NW"],[45,"SW"],[22,"SE"],[22,"S"]],[[360,"SW"],[45,"SE"],[45,"S"]],[[360,"SE"],[90,"S"]],[[360,"S"],[90,"NW"],[22,"C"]],[[360,"NW"],[90,"C"],[22,"SE"],[22,"SW"]],[[360,"C"],[90,"SE"],[45,"SW"]],[[360,"SE"],[90,"SW"],[45,"S"],[22,"NW"]],[[360,"SW"],[90,"S"],[45,"NW"],[22,"C"],[22,"S"]],[[360,"S"],[90,"NW"],[45,"C"],[45,"S"]],[[360,"NW"],[90,"C"],[90,"S"]],[[360,"C"],[180,"S"]],[[360,"S"],[180,"SE"],[22,"SW"]],[[360,"SE"],[180,"SW"],[22,"C"],[22,"NW"]],[[360,"SW"],[180,"C"],[45,"NW"]],[[360,"C"],[180,"NW"],[45,"SW"],[22,"SE"]],[[360,"NW"],[180,"SW"],[45,"SE"],[22,"S"],[22,"NW"]],[[360,"SW"],[180,"SE"],[45,"S"],[45,"NW"]],[[360,"SE"],[180,"S"],[90,"NW"]],[[360,"S"],[180,"NW"],[90,"C"],[22,"SE"]],[[360,"NW"],[180,"C"],[90,"SE"],[22,"SW"],[22,"S"]],[[360,"C"],[180,"SE"],[90,"SW"],[45,"S"]],[[360,"SE"],[180,"SW"],[90,"S"],[45,"NW"],[22,"C"]],[[360,"SW"],[180,"S"],[90,"NW"],[45,"C"],[22,"S"],[22,"SE"]],[[360,"S"],[180,"NW"],[90,"C"],[45,"S"],[45,"SE"]],[[360,"NW"],[180,"C"],[90,"S"],[90,"SE"]],[[360,"C"],[180,"S"],[180,"SE"]],[[360,"S"],[360,"SE"]],[[702,"SE"],[108,"SE"],[108,"S"],[108,"NW"],[108,"SW"]]],"5":[[[22,"NW"]],[[22,"C"],[22,"SE"]],[[45,"SE"]],[[45,"SW"],[22,"S"]],[[45,"S"],[22,"NW"],[22,"C"]],[[45,"NW"],[45,"C"]],[[90,"C"]],[[90,"S"],[22,"SE"]],[[90,"SE"],[22,"SW"],[22,"C"]],[[90,"SW"],[45,"C"]],[[90,"C"],[45,"NW"],[22,"SW"]],[[90,"NW"],[45,"SW"],[22,"SE"],[22,"S"]],[[90,"SW"],[45,"SE"],[45,"S"]],[[90,"SE"],[90,"S"]],[[180,"S"]],[[180,"NW"],[22,"C"]],[[180,"C"],[22,"SE"],[22,"SW"]],[[180,"SE"],[45,"SW"]],[[180,"SW"],[45,"S"],[22,"NW"]],[[180,"S"],[45,"NW"],[22,"C"],[22,"S"]],[[180,"NW"],[45,"C"],[45,"S"]],[[180,"C"],[90,"S"]],[[180,"S"],[90,"SE"],[22,"SW"]],[[180,"SE"],[90,"SW"],[22,"C"],[22,"NW"]],[[180,"SW"],[90,"C"],[45,"NW"]],[[180,"C"],[90,"NW"],[45,"SW"],[22,"SE"]],[[180,"NW"],[90,"SW"],[45,"SE"],[22,"S"],[22,"NW"]],[[180,"SW"],[90,"SE"],[45,"S"],[45,"NW"]],[[180,"SE"],[90,"S"],[90,"NW"]],[[180,"S"],[180,"NW"]],[[360,"NW"]],[[360,"C"],[22,"SE"]],[[360,"SE"],[22,"SW"],[22,"S"]],[[360,"SW"],[45,"S"]],[[360,"S"],[45,"NW"],[22,"C"]],[[360,"NW"],[45,"C"],[22,"S"],[22,"SE"]],[[360,"C"],[45,"S"],[45,"SE"]],[[360,"S"],[90,"SE"]],[[360,"SE"],[90,"SW"],[22,"C"]],[[360,"SW"],[90,"C"],[22,"NW"],[22,"SW"]],[[360,"C"],[90,"NW"],[45,"SW"]],[[360,"NW"],[90,"SW"],[45,"SE"],[22,"S"]],[[360,"SW"],[90,"SE"],[45,"S"],[22,"NW"],[22,"C"]],[[360,"SE"],[90,"S"],[45,"NW"],[45,"C"]],[[360,"S"],[90,"NW"],[90,"C"]],[[360,"NW"],[180,"C"]],[[360,"C"],[180,"SE"],[22,"SW"]],[[360,"SE"],[180,"SW"],[22,"S"],[22,"NW"]],[[360,"SW"],[180,"S"],[45,"NW"]],[[360,"S"],[180,"NW"],[45,"C"],[22,"S"]],[[360,"NW"],[180,"C"],[45,"S"],[22,"SE"],[22,"SW"]],[[360,"C"],[180,"S"],[45,"SE"],[45,"SW"]],[[360,"S"],[180,"SE"],[90,"SW"]],[[360,"SE"],[180,"SW"],[90,"C"],[22,"NW"]],[[360,"SW"],[180,"C"],[90,"NW"],[22,"SW"],[22,"SE"]],[[360,"C"],[180,"NW"],[90,"SW"],[45,"SE"]],[[360,"NW"],[180,"SW"],[90,"SE"],[45,"S"],[22,"NW"]],[[360,"SW"],[180,"SE"],[90,"S"],[45,"NW"],[22,"C"],[22,"SE"]],[[360,"SE"],[180,"S"],[90,"NW"],[45,"C"],[45,"SE"]],[[360,"S"],[180,"NW"],[90,"C"],[90,"SE"]],[[360,"NW"],[180,"C"],[180,"SE"]],[[360,"C"],[360,"SE"]],[[702,"SE"],[108,"SE"],[108,"S"],[108,"NW"],[108,"SW"]]],"6":[[[22,"NW"]],[[22,"SW"],[22,"SE"]],[[45,"SE"]],[[45,"S"],[22,"NW"]],[[45,"NW"],[22,"C"],[22,"SE"]],[[45,"C"],[45,"SE"]],[[90,"SE"]],[[90,"SW"],[22,"S"]],[[90,"S"],[22,"NW"],[22,"C"]],[[90,"NW"],[45,"C"]],[[90,"C"],[45,"S"],[22,"SE"]],[[90,"S"],[45,"SE"],[22,"SW"],[22,"C"]],[[90,"SE"],[45,"SW"],[45,"C"]],[[90,"SW"],[90,"C"]],[[180,"C"]],[[180,"NW"],[22,"SW"]],[[180,"SW"],[22,"SE"],[22,"S"]],[[180,"SE"],[45,"S"]],[[180,"S"],[45,"NW"],[22,"C"]],[[180,"NW"],[45,"C"],[22,"SE"],[22,"SW"]],[[180,"C"],[45,"SE"],[45,"SW"]],[[180,"SE"],[90,"SW"]],[[180,"SW"],[90,"S"],[22,"NW"]],[[180,"S"],[90,"NW"],[22,"C"],[22,"S"]],[[180,"NW"],[90,"C"],[45,"S"]],[[180,"C"],[90,"S"],[45,"SE"],[22,"SW"]],[[180,"S"],[90,"SE"],[45,"SW"],[22,"C"],[22,"NW"]],[[180,"SE"],[90,"SW"],[45,"C"],[45,"NW"]],[[180,"SW"],[90,"C"],[90,"NW"]],[[180,"C"],[180,"NW"]],[[360,"NW"]],[[360,"SW"],[22,"SE"]],[[360,"SE"],[22,"S"],[22,"NW"]],[[360,"S"],[45,"NW"]],[[360,"NW"],[45,"C"],[22,"SE"]],[[360,"C"],[45,"SE"],[22,"SW"],[22,"S"]],[[360,"SE"],[45,"SW"],[45,"S"]],[[360,"SW"],[90,"S"]],[[360,"S"],[90,"NW"],[22,"C"]],[[360,"NW"],[90,"C"],[22,"S"],[22,"SE"]],[[360,"C"],[90,"S"],[45,"SE"]],[[360,"S"],[90,"SE"],[45,"SW"],[22,"C"]],[[360,"SE"],[90,"SW"],[45,"C"],[22,"NW"],[22,"SW"]],[[360,"SW"],[90,"C"],[45,"NW"],[45,"SW"]],[[360,"C"],[90,"NW"],[90,"SW"]],[[360,"NW"],[180,"SW"]],[[360,"SW"],[180,"SE"],[22,"S"]],[[360,"SE"],[180,"S"],[22,"NW"],[22,"C"]],[[360,"S"],[180,"NW"],[45,"C"]],[[360,"NW"],[180,"C"],[45,"SE"],[22,"SW"]],[[360,"C"],[180,"SE"],[45,"SW"],[22,"S"],[22,"NW"]],[[360,"SE"],[180,"SW"],[45,"S"],[45,"NW"]],[[360,"SW"],[180,"S"],[90,"NW"]],[[360,"S"],[180,"NW"],[90,"C"],[22,"S"]],[[360,"NW"],[180,"C"],[90,"S"],[22,"SE"],[22,"SW"]],[[360,"C"],[180,"S"],[90,"SE"],[45,"SW"]],[[360,"S"],[180,"SE"],[90,"SW"],[45,"C"],[22,"NW"]],[[360,"SE"],[180,"SW"],[90,"C"],[45,"NW"],[22,"SW"],[22,"SE"]],[[360,"SW"],[180,"C"],[90,"NW"],[45,"SW"],[45,"SE"]],[[360,"C"],[180,"NW"],[90,"SW"],[90,"SE"]],[[360,"NW"],[180,"SW"],[180,"SE"]],[[360,"SW"],[360,"SE"]],[[702,"SE"],[108,"SE"],[108,"S"],[108,"NW"],[108,"SW"]]]},"rot":[{"id":5,"w1":"C","w2":["NW","SW"],"w3":"SW","w4":[],"r":1},{"id":1,"w1":"C","w2":["S","SE"],"w3":"SE","w4":[],"r":2},{"id":11,"w1":"C","w2":["SE","SW"],"w3":"SW","w4":[],"r":3},{"id":0,"w1":"NW","w2":["C","S"],"w3":"S","w4":[],"r":4},{"id":10,"w1":"NW","w2":["C","SE"],"w3":"SE","w4":[],"r":5},{"id":6,"w1":"NW","w2":["SW","SE"],"w3":"SE","w4":[],"r":6},{"id":14,"w1":"S","w2":["NW","C"],"w3":"C","w4":["S","SE"],"r":7},{"id":9,"w1":"S","w2":["NW","C"],"w3":"C","w4":["SE","SW"],"r":8},{"id":2,"w1":"S","w2":["SE","SW"],"w3":"SW","w4":[],"r":9},{"id":8,"w1":"SE","w2":["S","NW"],"w3":"NW","w4":[],"r":10},{"id":3,"w1":"SE","w2":["SW","C"],"w3":"C","w4":[],"r":11},{"id":12,"w1":"SE","w2":["SW","S"],"w3":"S","w4":[],"r":12},{"id":4,"w1":"SW","w2":["C","NW"],"w3":"NW","w4":[],"r":13},{"id":13,"w1":"SW","w2":["S","NW"],"w3":"NW","w4":[],"r":14},{"id":7,"w1":"SW","w2":["SE","S"],"w3":"S","w4":[],"r":15}]};
+const SPOTS = ["NW","C","S","SW","SE"];
+const GOOD = [2,5,6];
+const MOB = {22:{n:"Bat",c:"--bat",o:0,big:false,r:2.6},90:{n:"Ranger",c:"--ranger",o:1,big:true,r:3.6},180:{n:"Meleer",c:"--meleer",o:2,big:true,r:4.2},45:{n:"Blob",c:"--blob",o:3,big:true,r:3.2},360:{n:"Mager",c:"--mager",o:4,big:true,r:4.8},702:{n:"Jad",c:"--jad",o:5,big:true,r:6},108:{n:"Healer",c:"--healer",o:6,big:false,r:2.6}};
+const POS = {NW:[20,22],C:[45,50],SE:[76,60],S:[53,74],SW:[18,78]};
+const ME = [80,24];
+const idToRot = {}; DATA.rot.forEach(r=>idToRot[r.id]=r.r); idToRot[15]=4;
+
+const store = {
+  get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const $ = id=>document.getElementById(id);
+const cssv = n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const pad = n=>String(n).padStart(2,"0");
+const TZS=[["","This device"],["Europe/London","UK / Ireland"],["Europe/Paris","Central Europe"],["America/New_York","US Eastern"],["America/Chicago","US Central"],["America/Denver","US Mountain"],["America/Los_Angeles","US Pacific"],["Australia/Sydney","Australia East"],["Asia/Tokyo","Japan"],["UTC","UTC"]];
+let tz="";
+const fmtTime=(d,sec)=>{try{return new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",second:sec?"2-digit":undefined,hour12:false,timeZone:tz||undefined}).format(d)}catch(e){return d.getHours()+":"+pad(d.getMinutes())+(sec?":"+pad(d.getSeconds()):"")}};
+const fmt = d=>fmtTime(d,false);
+const fmtStamp = d=>{try{return new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:tz||undefined}).format(d)}catch(e){return d.toLocaleString()}};
+
+/* ---------- views ---------- */
+const VIEWS=["clock","run","log"];
+function show(){
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "clock";
+  VIEWS.forEach(x=>{$("v-"+x).hidden = x!==v});
+  document.querySelectorAll("nav a").forEach(a=>a.setAttribute("aria-current", a.dataset.v===v?"page":"false"));
+}
+addEventListener("hashchange",show);
+
+/* ---------- clock ---------- */
+function rotAt(date){const m=date.getUTCHours()*60+date.getUTCMinutes();return idToRot[((m%16)+16)%16]}
+function tick(){
+  const now=new Date();
+  $("now").textContent=fmtTime(now,true);
+  const r=rotAt(now), secLeft=60-now.getSeconds();
+  const st=$("status");
+  if(GOOD.includes(r)){
+    st.className="status go"; $("statusText").textContent="Rotation "+r+" now. Walk in.";
+    $("countdown").textContent=secLeft+"s left in this minute."+(secLeft<15?" Cutting it close, maybe wait for the next one.":"");
+  } else {
+    st.className="status"; $("statusText").textContent="Rotation "+r+" now. Jad won't be at SE.";
+    let k=1; while(!GOOD.includes(rotAt(new Date(now.getTime()+k*60000)))) k++;
+    const wait=(k-1)*60+secLeft;
+    $("countdown").textContent="Next good rotation ("+rotAt(new Date(now.getTime()+k*60000))+") in "+Math.floor(wait/60)+":"+pad(wait%60)+".";
+  }
+  if(now.getSeconds()===0||!$("upcoming").childElementCount) upcoming(now);
+}
+function upcoming(now){
+  const out=[]; const base=new Date(now); base.setSeconds(0,0);
+  for(let k=0;out.length<6&&k<120;k++){const d=new Date(base.getTime()+k*60000);const r=rotAt(d);if(GOOD.includes(r)&&!(k===0&&now.getSeconds()>45))out.push([d,r])}
+  $("upcoming").innerHTML=out.map(([d,r])=>`<div class="slot"><b>${fmt(d)}</b><span class="muted">Rotation ${r}</span></div>`).join("");
+}
+
+/* ---------- rotation check ---------- */
+let w1=null, w2=[];
+function spotButtons(el,onClick,isOn){
+  el.innerHTML=""; SPOTS.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="spot";b.textContent=s;b.setAttribute("aria-pressed",isOn(s));b.onclick=()=>onClick(s);el.appendChild(b)});
+}
+function drawPick(){
+  spotButtons($("w1"),s=>{w1=w1===s?null:s;drawPick()},s=>w1===s);
+  spotButtons($("w2"),s=>{w2=w2.includes(s)?w2.filter(x=>x!==s):(w2.length<2?[...w2,s]:[w2[1],s]);drawPick()},s=>w2.includes(s));
+  const v=$("verdict"), btn=$("startRun"); btn.disabled=true;
+  if(!w1||w2.length<2){v.className="verdict wait";v.textContent=!w1?"Pick the wave 1 spawn.":"Pick both wave 2 spawns.";return}
+  const m=DATA.rot.filter(r=>r.w1===w1&&r.w2.length===2&&w2.every(s=>r.w2.includes(s)));
+  if(!m.length){v.className="verdict bad";v.textContent="No rotation matches that. Double-check the spots.";return}
+  const good=m.find(r=>GOOD.includes(r.r));
+  if(good){v.className="verdict good";v.textContent=`Rotation ${good.r}. Wave 3 blob and Jad will be at SE. Carry on.`;btn.disabled=false;btn.dataset.r=good.r}
+  else{v.className="verdict bad";v.textContent=`Rotation ${m.map(r=>r.r).join(" or ")}. Jad would spawn at ${m[0].w3}, not SE. Leave and go back in.`}
+}
+$("clearPick").onclick=()=>{w1=null;w2=[];drawPick()};
+$("startRun").onclick=e=>{state.rot=+e.target.dataset.r;state.wave=3;save();location.hash="run"};
+
+/* ---------- run ---------- */
+const state=Object.assign({rot:5,wave:1},store.get("fcState",{}));
+let stuck=store.get("fcStuck",{SE:true});
+function save(){store.set("fcState",state);render()}
+function prayerFor(lv){return lv.includes(360)?["Magic","magic"]:lv.includes(90)?["Missiles","missiles"]:["None","none"]}
+function notesFor(w,m,nextM){
+  const lv=m.map(x=>x[0]),n=[];
+  if(w===1)n.push(["Bat spawn tells you the rotation. Check it on the Enter tab.",0]);
+  if(w===2)n.push(["One bat should be at SE. If not, leave now.",1]);
+  if(w===3)n.push(["Reset check: blob must be at SE.",1]);
+  if(w===7)n.push(["First ranger. Protect from Missiles.",0]);
+  if(w===15)n.push(["First meleer. Safespot it.",0]);
+  if(w===31)n.push(["First mager. Keep a rock between you.",1]);
+  if(lv.filter(x=>x===22).length>=2)n.push(["Two bats draining prayer. Kill them first.",0]);
+  if(lv.includes(360)&&lv.includes(90))n.push(["Ranger isn't covered by Magic prayer. Kill it fast.",1]);
+  if(lv.filter(x=>x===180).length>=2)n.push(["Two meleers. Safespot both.",0]);
+  if(lv.includes(180)&&lv.length>1&&lv.filter(x=>x===180).length<2)n.push(["Keep the meleer away from the others. It heals them.",0]);
+  if(lv.includes(180)&&!lv.includes(90)&&!lv.includes(360))n.push(["No prayer needed if the meleer is safespotted. Protect from Melee only if it gets to you.",0]);
+  if(lv.includes(45))n.push(["Each big blob splits into 2 small ones. Finish them.",0]);
+  if(nextM&&nextM.some(x=>x[0]===360)&&!lv.includes(360))n.push(["Turn Magic on before the next wave.",1]);
+  if(lv.includes(360)&&w>31&&w<62)n.push(["Mager dies early? Drop Magic, but turn it back on before the next wave.",0]);
+  if(w===61)n.push(["Safe break point. Log out during this wave with quick prayer on Magic.",1]);
+  if(w===62)n.push(["The mager at SE is the orange one: Jad spawns there. Get to full HP and prayer before the last mager dies, then switch to Missiles. Don't log out after this wave.",1]);
+  if(w===63)n.push(["Jad at SE. Tells and steps below.",1]);
+  return n;
+}
+function killList(m){
+  const items=m.map(([lv,p])=>({lv,p,...MOB[lv]})).sort((a,b)=>a.o-b.o);
+  const isStuck=x=>x.big&&stuck[x.p];
+  const first=items.filter(x=>!isStuck(x)), then=items.filter(isStuck);
+  const li=x=>`<li><span class="sw" style="background:var(${x.c})"></span><span>${x.n}</span><span class="where">${x.p}</span></li>`;
+  const anyStuck=Object.values(stuck).some(Boolean);
+  if(!then.length) return `<div class="grouplabel">Kill order</div><ol class="kill">${first.map(li).join("")}</ol>`;
+  return `<div class="grouplabel">Kill first</div><ol class="kill">${first.map(li).join("")||""}</ol>${first.length?"":'<p class="muted small" style="margin:0">Nothing free. Start on the stuck ones.</p>'}<div class="grouplabel">Then (stuck)</div><ol class="kill" style="counter-reset:k ${first.length}">${then.map(li).join("")}</ol>`;
+}
+function drawMap(m){
+  const g=[];
+  g.push(`<rect x="3" y="3" width="94" height="94" rx="7" fill="${cssv("--panel2")}" stroke="${cssv("--line")}" stroke-width=".6"/>`);
+  const rock=cssv("--line");
+  g.push(`<ellipse cx="50" cy="9" rx="7" ry="5" fill="${rock}"/>`);
+  g.push(`<ellipse cx="14" cy="47" rx="5" ry="6" fill="${rock}"/>`);
+  g.push(`<path d="M97 32 C86 32 76 34 72 38 C71 41 75 43 79 44 C86 46 88 52 88 62 L97 66 Z" fill="${rock}"/>`);
+  g.push(`<ellipse cx="86" cy="88" rx="9" ry="7" fill="${rock}"/>`);
+  g.push(`<text x="83" y="40" font-size="3.2" fill="${cssv("--muted")}" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">Italy Rock</text>`);
+  SPOTS.forEach(s=>{const[x,y]=POS[s];g.push(`<text x="${x}" y="${y-7}" font-size="3.6" font-weight="600" fill="${stuck[s]?cssv("--muted"):cssv("--fg")}" font-family="IBM Plex Mono, monospace" text-anchor="middle">${s}${stuck[s]?" · stuck":""}</text>`)});
+  const by={}; m.forEach(([lv,p])=>{(by[p]=by[p]||[]).push(lv)});
+  Object.entries(by).forEach(([p,lvs])=>{const[x,y]=POS[p];lvs.sort((a,b)=>MOB[b].r-MOB[a].r).forEach((lv,i)=>{const o=MOB[lv],dx=(i-(lvs.length-1)/2)*7;g.push(`<circle cx="${x+dx}" cy="${y}" r="${o.r}" fill="${cssv(o.c)}" stroke="${cssv("--bg")}" stroke-width=".8"><title>${o.n} at ${p}</title></circle>`)})});
+  g.push(`<circle cx="${ME[0]}" cy="${ME[1]}" r="2.4" fill="${cssv("--glow")}"/><text x="${ME[0]}" y="${ME[1]-4}" font-size="3.2" fill="${cssv("--glow")}" font-family="IBM Plex Sans, sans-serif" text-anchor="middle">You</text>`);
+  $("map").innerHTML=g.join("");
+}
+function render(){
+  $("rotpick").innerHTML=GOOD.map(r=>`<button type="button" data-r="${r}" aria-pressed="${state.rot===r}">Rotation ${r}</button>`).join("");
+  $("rotpick").querySelectorAll("button").forEach(b=>b.onclick=()=>{state.rot=+b.dataset.r;save()});
+  const W=DATA.waves[state.rot], w=state.wave, m=W[w-1], nextM=W[w];
+  $("waveNum").innerHTML=`<small>Wave</small>${w}`;
+  const lv=m.map(x=>x[0]);
+  const [pt,pc]= w===63?["Missiles","missiles"]:prayerFor(lv);
+  const pch=$("pchip"); pch.textContent=pt; pch.className="pchip "+pc;
+  if(w===63){$("killWrap").innerHTML=`<div class="grouplabel">Wave 63</div><ol class="kill"><li><span class="sw" style="background:var(--jad)"></span><span>TzTok-Jad</span><span class="where">SE</span></li></ol>`}
+  else $("killWrap").innerHTML=killList(m);
+  $("notes").innerHTML=notesFor(w,m,nextM).map(([t,h])=>`<li class="${h?"hot":""}">${t}</li>`).join("");
+  $("nextPrev").innerHTML=nextM?`Next: <b>${nextM.slice().sort((a,b)=>MOB[a[0]].o-MOB[b[0]].o).map(([l,p])=>MOB[l].n+" "+p).join(", ")}</b>`:"";
+  drawMap(w===63?[[702,"SE"]]:m);
+  $("jadCard").hidden=w!==63;
+  $("prev").disabled=w<=1; $("nextBtn").disabled=w>=63;
+  $("jump").value=w;
+  spotButtons($("stuck"),s=>{stuck[s]=!stuck[s];store.set("fcStuck",stuck);render()},s=>!!stuck[s]);
+}
+function go(d){state.wave=Math.min(63,Math.max(1,state.wave+d));save()}
+$("prev").onclick=()=>go(-1); $("nextBtn").onclick=()=>go(1);
+$("jump").onchange=e=>{const v=parseInt(e.target.value,10);if(v>=1&&v<=63){state.wave=v;save()}else e.target.value=state.wave};
+addEventListener("keydown",e=>{
+  if($("v-run").hidden)return;
+  const t=e.target.tagName; if(t==="INPUT"||t==="TEXTAREA"||t==="SELECT")return;
+  if(e.key===" "||e.key==="ArrowRight"){e.preventDefault();go(1)} else if(e.key==="ArrowLeft"){e.preventDefault();go(-1)}
+});
+
+/* ---------- log ---------- */
+let log=store.get("fcLog",[]);
+$("lr").innerHTML+=DATA.rot.map(r=>`<option value="${r.r}">${r.r}</option>`).join("");
+function drawLog(){
+  $("entries").innerHTML=log.length?log.map((e,i)=>`<div class="entry"><span class="w">W${e.w}</span><div class="t"><div>${esc(e.n||"No note")}</div><div class="muted small">${e.r?"Rotation "+e.r+" · ":""}${fmtStamp(new Date(e.t))}</div></div><button class="x" data-i="${i}" aria-label="Delete attempt">Delete</button></div>`).join(""):'<p class="muted small" style="margin:0">No attempts logged yet. After a run, note the wave and what got you.</p>';
+  $("entries").querySelectorAll(".x").forEach(b=>b.onclick=()=>{log.splice(+b.dataset.i,1);store.set("fcLog",log);drawLog()});
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+$("logForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const w=parseInt($("lw").value,10); if(!(w>=1&&w<=63)){$("logMsg").textContent="Enter a wave from 1 to 63.";return}
+  log.unshift({w,r:$("lr").value?+$("lr").value:null,n:$("ln").value.trim(),t:Date.now()}); store.set("fcLog",log);
+  $("ln").value=""; $("logMsg").textContent="Saved."; drawLog();
+});
+addEventListener("hashchange",()=>{if(location.hash==="#log"){$("lw").value=state.wave;$("lr").value=state.rot}});
+
+tz=store.get("fcTz","");
+$("tz").innerHTML=TZS.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
+$("tz").value=TZS.some(([v])=>v===tz)?tz:"";
+$("tz").onchange=e=>{tz=e.target.value;store.set("fcTz",tz);$("upcoming").innerHTML="";tick();drawLog()};
+show(); drawPick(); render(); drawLog(); tick(); setInterval(tick,1000);
+$("lw").value=state.wave; $("lr").value=state.rot;
+</script>
+
+</body>
+</html>
