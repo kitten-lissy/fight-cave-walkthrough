@@ -216,7 +216,7 @@ kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-b
     <p class="muted small" style="margin:0">Mark the spawn spots whose big monsters get stuck on rocks when you stand north of Italy Rock. Kill order then splits into "kill first" and "then". SE is set already. Confirm the rest on a run. Bats are never stuck.</p>
     <div class="spots" id="stuck"></div>
   </div>
-  <p class="muted small" style="margin:0">Keys: <kbd>Space</kbd> or <kbd>→</kbd> next wave, <kbd>←</kbd> back.</p>
+  <p class="muted small" style="margin:0">Keys: <kbd>Space</kbd> or <kbd>→</kbd> next wave, <kbd>←</kbd> back. <span id="wakeMsg"></span></p>
 </section>
 
 <section class="view" id="v-log" hidden>
@@ -455,7 +455,23 @@ tz=store.get("fcTz","");
 $("tz").innerHTML=TZS.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
 $("tz").value=TZS.some(([v])=>v===tz)?tz:"";
 $("tz").onchange=e=>{tz=e.target.value;store.set("fcTz",tz);$("upcoming").innerHTML="";tick();drawLog()};
+/* ---------- keep screen awake on the Waves tab ---------- */
+let wakeLock=null;
+async function syncWake(){
+  const want=!$("v-run").hidden&&document.visibilityState==="visible";
+  const msg=$("wakeMsg");
+  if(!("wakeLock" in navigator)){msg.textContent="";return}
+  try{
+    if(want&&!wakeLock){wakeLock=await navigator.wakeLock.request("screen");wakeLock.addEventListener("release",()=>{wakeLock=null;msg.textContent=""});msg.textContent="Screen stays on while this tab is open."}
+    else if(!want&&wakeLock){await wakeLock.release();wakeLock=null;msg.textContent=""}
+  }catch(e){wakeLock=null;msg.textContent=""}
+}
+addEventListener("hashchange",syncWake);
+document.addEventListener("visibilitychange",syncWake);
+addEventListener("click",()=>{if(!wakeLock)syncWake()});
+
 show(); drawPick(); render(); drawLog(); tick(); setInterval(tick,1000);
+syncWake();
 $("lw").value=state.wave; $("lr").value=state.rot;
 </script>
 
