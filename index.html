@@ -95,6 +95,24 @@ svg.map{width:100%;height:auto;max-width:100%;display:block;cursor:crosshair}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .stuck .spot{min-width:48px;padding:7px 10px;font-size:.85rem}
+.wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.wslot{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.wslot b{font-weight:600;overflow-wrap:anywhere}
+.wslot .up{font-size:.78rem;color:var(--muted)}
+.slothead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.track{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;min-width:0;scrollbar-width:thin}
+.gcard{scroll-snap-align:start;flex:0 0 min(230px,78%);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.gcard.wearing{border-color:var(--glow);box-shadow:inset 0 0 0 1px var(--glow)}
+.gcard .nm{font-weight:600;font-size:1.02rem}
+.tier{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.badges{display:flex;flex-wrap:wrap;gap:4px}
+.badge{font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted)}
+.badge.w{background:var(--glow);color:var(--glow-ink);border-color:var(--glow)}
+.badge.s{color:var(--fg)}
+.own{font:inherit;font-weight:600;font-size:.85rem;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;margin-top:auto}
+.own[aria-pressed="true"]{background:var(--good);color:#0b1a12;border-color:var(--good)}
+.arrows{display:flex;gap:6px}
+.arrows .btn{padding:6px 12px}
 /* Jad */
 .tells{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 .tell{border-radius:12px;padding:14px;border:1px solid var(--line);background:var(--panel2);display:flex;flex-direction:column;gap:6px}
@@ -125,6 +143,7 @@ kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-b
   <nav aria-label="Sections">
     <a href="#clock" data-v="clock">Enter</a>
     <a href="#run" data-v="run">Waves</a>
+    <a href="#gear" data-v="gear">Gear</a>
     <a href="#log" data-v="log">Log</a>
   </nav>
 </div></header>
@@ -219,6 +238,16 @@ kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-b
   <p class="muted small" style="margin:0">Keys: <kbd>Space</kbd> or <kbd>→</kbd> next wave, <kbd>←</kbd> back. <span id="wakeMsg"></span></p>
 </section>
 
+<section class="view" id="v-gear" hidden>
+  <div class="card">
+    <h2>Wear this</h2>
+    <p class="muted small" style="margin:0">Your best owned item in each slot, from the OSRS Wiki's ranged table for the Fight Cave. Pre-ticked with SSora's setup: untick what you don't have, tick what you do.</p>
+    <div class="wear" id="wear"></div>
+    <div class="row"><button class="btn" type="button" id="copyGear">Copy setup</button><button class="btn" type="button" id="resetGear">Reset to SSora's setup</button><span class="muted small" id="gearMsg" aria-live="polite"></span></div>
+  </div>
+  <div id="slots" style="display:flex;flex-direction:column;gap:16px"></div>
+</section>
+
 <section class="view" id="v-log" hidden>
   <div class="card">
     <h2>Log an attempt</h2>
@@ -269,7 +298,7 @@ const fmt = d=>fmtTime(d,false);
 const fmtStamp = d=>{try{return new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeStyle:"short",timeZone:tz||undefined}).format(d)}catch(e){return d.toLocaleString()}};
 
 /* ---------- views ---------- */
-const VIEWS=["clock","run","log"];
+const VIEWS=["clock","run","gear","log"];
 function show(){
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "clock";
   VIEWS.forEach(x=>{$("v-"+x).hidden = x!==v});
@@ -455,6 +484,51 @@ tz=store.get("fcTz","");
 $("tz").innerHTML=TZS.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
 $("tz").value=TZS.some(([v])=>v===tz)?tz:"";
 $("tz").onchange=e=>{tz=e.target.value;store.set("fcTz",tz);$("upcoming").innerHTML="";tick();drawLog()};
+/* ---------- gear ---------- */
+const GEAR=[
+ {slot:"Head",items:[["Slayer helmet (i)",1,"Only on a TzHaar task"],["Masori mask (f)",2],["Masori mask",2],["Crystal helm",3,"Only with Bow of Faerdhinen"],["Hueycoatl hide coif",4],["Blessed coif",4,"e.g. Zamorak coif"],["Archer helm",4],["Neitiznot faceguard",5],["Helm of Neitiznot",5],["Verac's helm",6,"Not on the ranged table"]],ssora:"Verac's helm"},
+ {slot:"Neck",items:[["Necklace of rupture",1],["Necklace of anguish",2],["Dragonbone necklace",3],["Bonecrusher necklace",3],["Amulet of fury",4],["Necklace of fangs",4],["Amulet of glory",5],["Amulet of the damned",5]],ssora:"Amulet of fury"},
+ {slot:"Cape",items:[["Dizana's quiver",1],["Ava's assembler",2,"Or your best Ava's device"],["Ranging cape(t)",3]],ssora:"Ava's assembler"},
+ {slot:"Body",items:[["Masori body (f)",1],["Masori body",1],["Crystal body",2,"Only with Bow of Faerdhinen"],["Hueycoatl hide body",3],["Blessed body",3,"e.g. Zamorak d'hide body"],["Karil's leathertop",4],["Black d'hide body",5]],ssora:"Blessed body"},
+ {slot:"Legs",items:[["Masori chaps (f)",1],["Masori chaps",1],["Crystal legs",2,"Only with Bow of Faerdhinen"],["Hueycoatl hide chaps",3],["Blessed chaps",3,"e.g. Zamorak d'hide chaps"],["Karil's leatherskirt",4],["Black d'hide chaps",5]],ssora:"Blessed chaps"},
+ {slot:"Weapon",items:[["Twisted bow",1,"With ascension crossbows"],["Toxic blowpipe",2,"Two-handed: no shield"],["Bow of Faerdhinen",2],["Zaryte crossbow",3],["Hunters' sunlight crossbow",3],["Dragon crossbow",4],["Karil's crossbow",4],["Rune crossbow",4],["Magic shortbow (i)",5],["Crystal bow",5]],ssora:"Toxic blowpipe"},
+ {slot:"Darts",items:[["Dragon darts",1,"At least 2k, plus scales"],["Amethyst darts",2]],ssora:"Dragon darts",only:"Toxic blowpipe"},
+ {slot:"Ammo / blessing",items:[["Rada's blessing 4",1,"With the blowpipe"],["Any blessing",2,"e.g. Zamorak blessing"],["Diamond ascension bolts (e)",1,"Crossbows"],["Diamond dragon bolts (e)",3,"Crossbows"],["Diamond bolts (e)",4,"Crossbows"]],ssora:"Any blessing"},
+ {slot:"Shield",items:[["Twisted buckler",1],["Dragonfire ward",2],["Odium ward",3],["Crystal shield",4],["Granite shield",4],["God kiteshield",5]],ssora:null,hideIf:["Toxic blowpipe","Twisted bow","Bow of Faerdhinen","Magic shortbow (i)","Crystal bow"]},
+ {slot:"Hands",items:[["Zaryte vambraces",1],["Barrows gloves",2],["Blessed vambraces",3],["Regen bracelet",4]],ssora:"Barrows gloves"},
+ {slot:"Feet",items:[["Avernic treads (max)",1],["Pegasian boots",1],["Blessed boots",2,"e.g. Zamorak d'hide boots"],["Aranea boots",3],["Mixed hide boots",4],["Shayzien boots (5)",4]],ssora:"Blessed boots"},
+ {slot:"Ring",items:[["Lightbearer",1,"If using the blowpipe"],["Venator ring",1],["Ring of the gods (i)",2],["Ring of suffering (i)",3],["Granite ring (i)",3],["Ring of shadows",4],["Explorer's ring 4",4]],ssora:"Lightbearer"}
+];
+const TIERN=["","Best","2nd","3rd","4th","5th","Off-table"];
+function defaultOwned(){const o={};GEAR.forEach(g=>{if(g.ssora)o[g.slot+"|"+g.ssora]=true});return o}
+let owned=store.get("fcOwned",null)||defaultOwned();
+const has=(slot,name)=>!!owned[slot+"|"+name];
+function bestOwned(g){return g.items.find(([n])=>has(g.slot,n))}
+function weaponNow(){const w=GEAR.find(g=>g.slot==="Weapon");const b=bestOwned(w);return b?b[0]:null}
+function slotActive(g,wp){if(g.only&&wp!==g.only)return false;if(g.hideIf&&g.hideIf.includes(wp))return false;return true}
+function drawGear(){
+  const wp=weaponNow();
+  $("wear").innerHTML=GEAR.filter(g=>slotActive(g,wp)).map(g=>{
+    const b=bestOwned(g); const i=b?g.items.indexOf(b):g.items.length;
+    const up=g.items.slice(0,i).filter(x=>x[1]<(b?b[1]:9)).slice(-1)[0];
+    return `<div class="wslot"><span class="eyebrow">${g.slot}</span><b>${b?esc(b[0]):"Nothing ticked"}</b><span class="up">${up?"Next step up: "+esc(up[0]):(b?"Top tier":"")}</span></div>`}).join("");
+  $("slots").innerHTML=GEAR.filter(g=>slotActive(g,wp)).map((g,gi)=>{
+    const b=bestOwned(g);
+    return `<div class="card"><div class="slothead"><h2>${g.slot}</h2><div class="arrows"><button class="btn" type="button" data-scroll="${gi}" data-d="-1" aria-label="Scroll ${g.slot} left">←</button><button class="btn" type="button" data-scroll="${gi}" data-d="1" aria-label="Scroll ${g.slot} right">→</button></div></div>
+    <div class="track" id="track${gi}" tabindex="0" aria-label="${g.slot} options, best first">${g.items.map(([n,t,note])=>{
+      const own=has(g.slot,n), wear=b&&b[0]===n;
+      return `<div class="gcard${wear?" wearing":""}"><span class="tier">${TIERN[t]||""}</span><span class="nm">${esc(n)}</span>${note?`<span class="muted small">${esc(note)}</span>`:""}<div class="badges">${wear?'<span class="badge w">Wear this</span>':""}${g.ssora===n?'<span class="badge s">SSora\'s setup</span>':""}</div><button class="own" type="button" data-slot="${esc(g.slot)}" data-n="${esc(n)}" aria-pressed="${own}">${own?"I have this ✓":"I have this"}</button></div>`}).join("")}</div></div>`}).join("");
+  $("slots").querySelectorAll(".own").forEach(btn=>btn.onclick=()=>{const k=btn.dataset.slot+"|"+btn.dataset.n;owned[k]=!owned[k];if(!owned[k])delete owned[k];store.set("fcOwned",owned);const sx=[...document.querySelectorAll(".track")].map(t=>t.scrollLeft);drawGear();document.querySelectorAll(".track").forEach((t,i)=>t.scrollLeft=sx[i]||0)});
+  $("slots").querySelectorAll("[data-scroll]").forEach(btn=>btn.onclick=()=>{const t=$("track"+btn.dataset.scroll);t.scrollBy({left:+btn.dataset.d*(t.clientWidth*.8),behavior:"smooth"})});
+  $("slots").querySelectorAll(".track").forEach(t=>t.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();e.stopPropagation();t.scrollBy({left:(e.key==="ArrowRight"?1:-1)*t.clientWidth*.8,behavior:"smooth"})}});
+}
+$("resetGear").onclick=()=>{owned=defaultOwned();store.set("fcOwned",owned);drawGear();$("gearMsg").textContent="Back to SSora's setup."};
+$("copyGear").onclick=()=>{
+  const wp=weaponNow();
+  const t="Fire cape setup\n"+GEAR.filter(g=>slotActive(g,wp)).map(g=>{const b=bestOwned(g);return g.slot+": "+(b?b[0]:"-")}).join("\n");
+  try{navigator.clipboard.writeText(t).then(()=>$("gearMsg").textContent="Copied.",()=>$("gearMsg").textContent="Copy was blocked. Select the list above instead.")}catch(e){$("gearMsg").textContent="Copy was blocked. Select the list above instead."}
+};
+
 /* ---------- keep screen awake on the Waves tab ---------- */
 let wakeLock=null;
 async function syncWake(){
@@ -470,7 +544,7 @@ addEventListener("hashchange",syncWake);
 document.addEventListener("visibilitychange",syncWake);
 addEventListener("click",()=>{if(!wakeLock)syncWake()});
 
-show(); drawPick(); render(); drawLog(); tick(); setInterval(tick,1000);
+show(); drawPick(); render(); drawLog(); drawGear(); tick(); setInterval(tick,1000);
 syncWake();
 $("lw").value=state.wave; $("lr").value=state.rot;
 </script>
