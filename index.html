@@ -327,14 +327,9 @@ kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-b
 
 <section class="view" id="v-gear" hidden>
   <div class="card">
-    <h2>Wear this</h2>
-    <p class="muted small" style="margin:0">Your best owned item in each slot, from the OSRS Wiki's ranged table for the Fight Cave. Starts with the lowest option ticked in each slot. Tick everything you own and the page picks your best.</p>
-    <div class="wear" id="wear"></div>
-    <div class="row"><button class="btn" type="button" id="copyGear">Copy setup</button><button class="btn" type="button" id="resetGear">Reset to lowest</button><span class="muted small" id="gearMsg" aria-live="polite"></span></div>
-  </div>
-  <div class="card">
     <h2>Inventory</h2>
     <p class="muted small" style="margin:0">Starts on the plan: 2 Bastion, 7 brews, 14 restores, 3 Anglerfish and 2 Prayer regen. Change the options below if you'd rather bring something else.</p>
+    <p class="muted small" style="margin:0">Layout: one-off pots on the top row, brews on the left, restores on the right, food along the bottom. Drink a brew on the left, then a restore on the right.</p>
     <div class="invwrap">
       <div class="inv" id="inv" aria-label="Inventory layout"></div>
       <ul class="invlist" id="invlist"></ul>
@@ -342,6 +337,12 @@ kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-b
     <div class="eyebrow">Options</div>
     <div class="opts" id="invopts"></div>
     <div class="row"><button class="btn" type="button" id="resetInv">Back to the plan</button></div>
+  </div>
+  <div class="card">
+    <h2>Wear this</h2>
+    <p class="muted small" style="margin:0">Your best owned item in each slot, from the OSRS Wiki's ranged table for the Fight Cave. Starts with the lowest option ticked in each slot. Tick everything you own and the page picks your best.</p>
+    <div class="wear" id="wear"></div>
+    <div class="row"><button class="btn" type="button" id="copyGear">Copy setup</button><button class="btn" type="button" id="resetGear">Reset to lowest</button><span class="muted small" id="gearMsg" aria-live="polite"></span></div>
   </div>
   <div id="slots" style="display:flex;flex-direction:column;gap:16px"></div>
 </section>
@@ -625,15 +626,15 @@ $("resetGear").onclick=()=>{owned=defaultOwned();store.set("fcOwned",owned);draw
 /* ---------- inventory ---------- */
 const INVOPT={
   boost:{label:"Ranged boost",plan:"bastion",choices:{
-    bastion:["Bastion potion","Bast","Boosts Ranged and Defence. Sip at wave 31 and again before Jad, and re-sip if the boost wears off.","#7ec8ff"],
-    divbastion:["Divine bastion potion","DBas","Same boost but it doesn't drop for 5 minutes. Each sip costs 10 HP.","#a6d8ff"],
-    ranging:["Ranging potion","Rang","Ranged boost only, no Defence. Cheaper.","#5fb0e8"],
-    divranging:["Divine ranging potion","DRng","Ranged boost that doesn't drop for 5 minutes. Each sip costs 10 HP.","#8cc4ee"]}},
+    bastion:["Bastion potion","Bast","Boosts Ranged and Defence. Sip at wave 31 and again before Jad, and re-sip if the boost wears off.","#c4661c"],
+    divbastion:["Divine bastion potion","DBas","Same boost but it doesn't drop for 5 minutes. Each sip costs 10 HP.","#c4661c"],
+    ranging:["Ranging potion","Rang","Ranged boost only, no Defence. Cheaper.","#4fb3d9"],
+    divranging:["Divine ranging potion","DRng","Ranged boost that doesn't drop for 5 minutes. Each sip costs 10 HP.","#4fb3d9"]}},
   food:{label:"Food",plan:"angler",choices:{
-    angler:["Anglerfish","Angl","Can heal you above your max HP. Eat one right before Jad.","#f2a65e"],
-    manta:["Manta ray","Mant","Heals 22. Cheaper, but no overheal.","#d9b08c"],
-    shark:["Shark","Shrk","Heals 20. Cheapest, no overheal.","#c9c9c9"],
-    karambwan:["Cooked karambwan","Kbwn","Heals 18 and can be eaten in the same tick as a brew for a big emergency heal.","#c98a5e"]}}
+    angler:["Anglerfish","Angl","Can heal you above your max HP. Eat one right before Jad.","#6e5a2a"],
+    manta:["Manta ray","Mant","Heals 22. Cheaper, but no overheal.","#8c7352"],
+    shark:["Shark","Shrk","Heals 20. Cheapest, no overheal.","#b49a80"],
+    karambwan:["Cooked karambwan","Kbwn","Heals 18 and can be eaten in the same tick as a brew for a big emergency heal.","#7d6a3c"]}}
 };
 const INVTOG={
   regen:{label:"Prayer regeneration potions",plan:true,note:"On: 2 Prayer regen, which slowly refill prayer (one at wave 31, one for Jad). Off: 2 more Super restores instead."},
@@ -643,14 +644,23 @@ let invSet=Object.assign({boost:"bastion",food:"angler",regen:true,chins:false},
 function invItems(){
   const b=INVOPT.boost.choices[invSet.boost]||INVOPT.boost.choices.bastion, f=INVOPT.food.choices[invSet.food]||INVOPT.food.choices.angler;
   let restores=14+(invSet.regen?0:2)-(invSet.chins?1:0);
-  const L=[[2,b[0],b[1],b[2],b[3]],[7,"Saradomin brew","Brew","Main healing. It lowers your other stats, so follow every two sips with a restore.","#f4d35e"],[restores,"Super restore","Rest","Prayer points, and undoes the brew drain. Sip when prayer gets to about a third.","#e98fc3"],[3,f[0],f[1],f[2],f[3]]];
-  if(invSet.regen)L.push([2,"Prayer regeneration potion","PRgn","Slowly refills prayer. Drink one at wave 31 and save one for Jad.","#b9a2ff"]);
-  if(invSet.chins)L.push([1,"Red chinchompas (stack)","Chin","One throw tags all four Jad healers. Swap to them when the healers come out, then back to your weapon.","#ff7a5c"]);
+  const L=[[2,b[0],b[1],b[2],b[3]],[7,"Saradomin brew","Brew","Main healing. It lowers your other stats, so follow every two sips with a restore.","#d8d65a"],[restores,"Super restore","Rest","Prayer points, and undoes the brew drain. Sip when prayer gets to about a third.","#c8407a"],[3,f[0],f[1],f[2],f[3]]];
+  if(invSet.regen)L.push([2,"Prayer regeneration potion","PRgn","Slowly refills prayer. Drink one at wave 31 and save one for Jad.","#8a5a4c"]);
+  if(invSet.chins)L.push([1,"Red chinchompas (stack)","Chin","One throw tags all four Jad healers. Swap to them when the healers come out, then back to your weapon.","#b8561c"]);
   return L;
 }
+function inkFor(h){const v=[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);const L=.2126*v[0]+.7152*v[1]+.0722*v[2];return L>.18?"#1a1009":"#fff"}
 function drawInv(){
   const L=invItems();
-  $("inv").innerHTML=L.flatMap(([n,,ab,,c])=>Array.from({length:n},()=>`<span style="background:${c}">${ab}</span>`)).join("");
+  const cell=x=>x?`<span style="background:${x[4]};color:${inkFor(x[4])}" title="${esc(x[1])}">${x[2]}</span>`:"<span></span>";
+  const grid=Array(28).fill(null), top=L.filter((x,i)=>i===0||i>3), food=L[3], brew=L[1], rest=L[2];
+  let p=0; top.forEach(x=>{for(let k=0;k<x[0];k++)grid[p++]=x});
+  for(let k=0;k<food[0];k++)grid[24+k]=food;
+  const free=[...grid.keys()].filter(i=>!grid[i]);
+  const left=free.filter(i=>i%4<2).sort((a,b)=>(a%4)-(b%4)||a-b);
+  left.slice(0,brew[0]).forEach(i=>grid[i]=brew);
+  free.filter(i=>!grid[i]).forEach(i=>grid[i]=rest);
+  $("inv").innerHTML=grid.map(cell).join("");
   $("invlist").innerHTML=L.map(([n,name,,note])=>`<li><span class="n">${n}×</span><div><b>${esc(name)}</b><div class="muted small">${esc(note)}</div></div></li>`).join("");
   $("invopts").innerHTML=Object.entries(INVOPT).map(([k,o])=>`<div class="opt"><label for="io-${k}">${o.label}</label><select id="io-${k}" data-k="${k}">${Object.entries(o.choices).map(([v,c])=>`<option value="${v}"${invSet[k]===v?" selected":""}>${c[0]}${v===o.plan?" (plan)":""}</option>`).join("")}</select></div>`).join("")
    +Object.entries(INVTOG).map(([k,o])=>`<div class="opt"><label><input type="checkbox" data-t="${k}"${invSet[k]?" checked":""}> ${o.label}${o.plan?" (plan)":""}</label><span></span><span class="muted small">${o.note}</span></div>`).join("");
