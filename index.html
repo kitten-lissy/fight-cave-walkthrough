@@ -231,7 +231,14 @@ kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-b
   </div>
   <div class="card">
     <h2>Past attempts</h2>
-    <p class="muted small" style="margin:0">Saved in this browser only.</p>
+    <p class="muted small" style="margin:0">Saved in this browser only. Copy it to share, or back it up to move it to another device.</p>
+    <div class="row">
+      <button class="btn" type="button" id="copyLog">Copy log</button>
+      <button class="btn" type="button" id="dlLog" hidden>Download backup</button>
+      <label class="btn" for="upLog" style="flex-direction:row;color:var(--fg);font-size:inherit">Restore from backup<input id="upLog" type="file" accept=".json,application/json" hidden></label>
+      <span class="muted small" id="ioMsg" aria-live="polite"></span>
+    </div>
+    <textarea id="copyBox" readonly hidden aria-label="Log text to copy" style="min-height:120px"></textarea>
     <div class="entries" id="entries"></div>
   </div>
 </section>
@@ -399,6 +406,42 @@ function drawLog(){
   $("entries").innerHTML=log.length?log.map((e,i)=>`<div class="entry"><span class="w">W${e.w}</span><div class="t"><div>${esc(e.n||"No note")}</div><div class="muted small">${e.r?"Rotation "+e.r+" · ":""}${fmtStamp(new Date(e.t))}</div></div><button class="x" data-i="${i}" aria-label="Delete attempt">Delete</button></div>`).join(""):'<p class="muted small" style="margin:0">No attempts logged yet. After a run, note the wave and what got you.</p>';
   $("entries").querySelectorAll(".x").forEach(b=>b.onclick=()=>{log.splice(+b.dataset.i,1);store.set("fcLog",log);drawLog()});
 }
+function logText(){
+  if(!log.length) return "";
+  return "Fight Cave attempts\n"+log.map(e=>`W${e.w}${e.r?" · Rotation "+e.r:""} · ${fmtStamp(new Date(e.t))}${e.n?" - "+e.n:""}`).join("\n");
+}
+$("copyLog").onclick=()=>{
+  const t=logText(); const msg=$("ioMsg"), box=$("copyBox");
+  if(!t){msg.textContent="Nothing to copy yet.";return}
+  const fallback=()=>{box.hidden=false;box.value=t;box.focus();box.select();msg.textContent="Select-all is done. Press Ctrl+C or Cmd+C to copy."};
+  try{navigator.clipboard.writeText(t).then(()=>{box.hidden=true;msg.textContent="Copied "+log.length+" attempt"+(log.length===1?"":"s")+"."},fallback)}catch(e){fallback()}
+};
+const canDownload=/github\.io$/.test(location.hostname)||location.protocol==="file:";
+$("dlLog").hidden=!canDownload;
+$("dlLog").onclick=()=>{
+  if(!log.length){$("ioMsg").textContent="Nothing to back up yet.";return}
+  const blob=new Blob([JSON.stringify({app:"fight-cave-walkthrough",version:1,log},null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  const d=new Date();a.download=`fight-cave-log-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  $("ioMsg").textContent="Backup downloaded.";
+};
+$("upLog").onchange=e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      const data=JSON.parse(r.result); const items=Array.isArray(data)?data:data.log;
+      if(!Array.isArray(items)) throw 0;
+      const have=new Set(log.map(x=>x.t)); let added=0;
+      items.forEach(x=>{const w=parseInt(x.w,10);if(w>=1&&w<=63&&x.t&&!have.has(x.t)){log.push({w,r:x.r?+x.r:null,n:String(x.n||"").slice(0,500),t:+x.t});have.add(x.t);added++}});
+      log.sort((a,b)=>b.t-a.t); store.set("fcLog",log); drawLog();
+      $("ioMsg").textContent=added?`Restored ${added} attempt${added===1?"":"s"}.`:"Nothing new in that file.";
+    }catch(err){$("ioMsg").textContent="That file isn't a Fight Cave log backup."}
+    e.target.value="";
+  };
+  r.readAsText(f);
+};
 function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 $("logForm").addEventListener("submit",e=>{
   e.preventDefault();
