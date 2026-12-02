@@ -241,9 +241,9 @@ kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-b
 <section class="view" id="v-gear" hidden>
   <div class="card">
     <h2>Wear this</h2>
-    <p class="muted small" style="margin:0">Your best owned item in each slot, from the OSRS Wiki's ranged table for the Fight Cave. Pre-ticked with SSora's setup: untick what you don't have, tick what you do.</p>
+    <p class="muted small" style="margin:0">Your best owned item in each slot, from the OSRS Wiki's ranged table for the Fight Cave. Starts with the lowest option ticked in each slot. Tick everything you own and the page picks your best.</p>
     <div class="wear" id="wear"></div>
-    <div class="row"><button class="btn" type="button" id="copyGear">Copy setup</button><button class="btn" type="button" id="resetGear">Reset to SSora's setup</button><span class="muted small" id="gearMsg" aria-live="polite"></span></div>
+    <div class="row"><button class="btn" type="button" id="copyGear">Copy setup</button><button class="btn" type="button" id="resetGear">Reset to lowest</button><span class="muted small" id="gearMsg" aria-live="polite"></span></div>
   </div>
   <div id="slots" style="display:flex;flex-direction:column;gap:16px"></div>
 </section>
@@ -500,7 +500,7 @@ const GEAR=[
  {slot:"Ring",items:[["Lightbearer",1,"If using the blowpipe"],["Venator ring",1],["Ring of the gods (i)",2],["Ring of suffering (i)",3],["Granite ring (i)",3],["Ring of shadows",4],["Explorer's ring 4",4]],ssora:"Lightbearer"}
 ];
 const TIERN=["","Best","2nd","3rd","4th","5th","Off-table"];
-function defaultOwned(){const o={};GEAR.forEach(g=>{if(g.ssora)o[g.slot+"|"+g.ssora]=true});return o}
+function defaultOwned(){const o={};GEAR.forEach(g=>{const n=g.items[g.items.length-1][0];o[g.slot+"|"+n]=true});return o}
 let owned=store.get("fcOwned",null)||defaultOwned();
 const has=(slot,name)=>!!owned[slot+"|"+name];
 function bestOwned(g){return g.items.find(([n])=>has(g.slot,n))}
@@ -517,12 +517,12 @@ function drawGear(){
     return `<div class="card"><div class="slothead"><h2>${g.slot}</h2><div class="arrows"><button class="btn" type="button" data-scroll="${gi}" data-d="-1" aria-label="Scroll ${g.slot} left">←</button><button class="btn" type="button" data-scroll="${gi}" data-d="1" aria-label="Scroll ${g.slot} right">→</button></div></div>
     <div class="track" id="track${gi}" tabindex="0" aria-label="${g.slot} options, best first">${g.items.map(([n,t,note])=>{
       const own=has(g.slot,n), wear=b&&b[0]===n;
-      return `<div class="gcard${wear?" wearing":""}"><span class="tier">${TIERN[t]||""}</span><span class="nm">${esc(n)}</span>${note?`<span class="muted small">${esc(note)}</span>`:""}<div class="badges">${wear?'<span class="badge w">Wear this</span>':""}${g.ssora===n?'<span class="badge s">SSora\'s setup</span>':""}</div><button class="own" type="button" data-slot="${esc(g.slot)}" data-n="${esc(n)}" aria-pressed="${own}">${own?"I have this ✓":"I have this"}</button></div>`}).join("")}</div></div>`}).join("");
+      return `<div class="gcard${wear?" wearing":""}"><span class="tier">${TIERN[t]||""}</span><span class="nm">${esc(n)}</span>${note?`<span class="muted small">${esc(note)}</span>`:""}<div class="badges">${wear?'<span class="badge w">Wear this</span>':""}</div><button class="own" type="button" data-slot="${esc(g.slot)}" data-n="${esc(n)}" aria-pressed="${own}">${own?"I have this ✓":"I have this"}</button></div>`}).join("")}</div></div>`}).join("");
   $("slots").querySelectorAll(".own").forEach(btn=>btn.onclick=()=>{const k=btn.dataset.slot+"|"+btn.dataset.n;owned[k]=!owned[k];if(!owned[k])delete owned[k];store.set("fcOwned",owned);const sx=[...document.querySelectorAll(".track")].map(t=>t.scrollLeft);drawGear();document.querySelectorAll(".track").forEach((t,i)=>t.scrollLeft=sx[i]||0)});
   $("slots").querySelectorAll("[data-scroll]").forEach(btn=>btn.onclick=()=>{const t=$("track"+btn.dataset.scroll);t.scrollBy({left:+btn.dataset.d*(t.clientWidth*.8),behavior:"smooth"})});
   $("slots").querySelectorAll(".track").forEach(t=>t.onkeydown=e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();e.stopPropagation();t.scrollBy({left:(e.key==="ArrowRight"?1:-1)*t.clientWidth*.8,behavior:"smooth"})}});
 }
-$("resetGear").onclick=()=>{owned=defaultOwned();store.set("fcOwned",owned);drawGear();$("gearMsg").textContent="Back to SSora's setup."};
+$("resetGear").onclick=()=>{owned=defaultOwned();store.set("fcOwned",owned);drawGear();$("gearMsg").textContent="Back to the lowest option in each slot."};
 $("copyGear").onclick=()=>{
   const wp=weaponNow();
   const t="Fire cape setup\n"+GEAR.filter(g=>slotActive(g,wp)).map(g=>{const b=bestOwned(g);return g.slot+": "+(b?b[0]:"-")}).join("\n");
