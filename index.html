@@ -328,7 +328,7 @@ kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-b
 <section class="view" id="v-gear" hidden>
   <div class="card">
     <h2>Inventory</h2>
-    <p class="muted small" style="margin:0">Starts on the plan: 2 Bastion, 7 brews, 14 restores, 3 Anglerfish and 2 Prayer regen. Change the options below if you'd rather bring something else.</p>
+    <p class="muted small" style="margin:0">Default setup: 2 Divine bastion, 7 brews, 14 restores, 3 Anglerfish and 2 Prayer regen. Change the options below if you'd rather bring something else.</p>
     <p class="muted small" style="margin:0">Layout: one-off pots on the top row, brews on the left, restores on the right, food along the bottom. Drink a brew on the left, then a restore on the right.</p>
     <div class="invwrap">
       <div class="inv" id="inv" aria-label="Inventory layout"></div>
@@ -336,7 +336,7 @@ kbd{font-family:var(--mono);font-size:.8em;border:1px solid var(--line);border-b
     </div>
     <div class="eyebrow">Options</div>
     <div class="opts" id="invopts"></div>
-    <div class="row"><button class="btn" type="button" id="resetInv">Back to the plan</button></div>
+    <div class="row"><button class="btn" type="button" id="resetInv">Back to default</button></div>
   </div>
   <div class="card">
     <h2>Wear this</h2>
@@ -625,9 +625,9 @@ $("resetGear").onclick=()=>{owned=defaultOwned();store.set("fcOwned",owned);draw
 
 /* ---------- inventory ---------- */
 const INVOPT={
-  boost:{label:"Ranged boost",plan:"bastion",choices:{
-    bastion:["Bastion potion","Bast","Boosts Ranged and Defence. Sip at wave 31 and again before Jad, and re-sip if the boost wears off.","#c4661c"],
-    divbastion:["Divine bastion potion","DBas","Same boost but it doesn't drop for 5 minutes. Each sip costs 10 HP.","#c4661c"],
+  boost:{label:"Ranged boost",plan:"divbastion",choices:{
+    bastion:["Bastion potion","Bast","Boosts Ranged and Defence, but the boost slowly drops. Cheaper than divine. Sip at wave 31, re-sip when it wears off, and sip right before Jad.","#c4661c"],
+    divbastion:["Divine bastion potion","DBas","Boosts Ranged and Defence and holds the boost for 5 minutes without dropping. Sip at wave 31, re-sip when it runs out, and always sip right before Jad. Each sip costs 10 HP, so don't sip when you're low.","#c4661c"],
     ranging:["Ranging potion","Rang","Ranged boost only, no Defence. Cheaper.","#4fb3d9"],
     divranging:["Divine ranging potion","DRng","Ranged boost that doesn't drop for 5 minutes. Each sip costs 10 HP.","#4fb3d9"]}},
   food:{label:"Food",plan:"angler",choices:{
@@ -637,15 +637,15 @@ const INVOPT={
     karambwan:["Cooked karambwan","Kbwn","Heals 18 and can be eaten in the same tick as a brew for a big emergency heal.","#7d6a3c"]}}
 };
 const INVTOG={
-  regen:{label:"Prayer regeneration potions",plan:true,note:"On: 2 Prayer regen, which slowly refill prayer (one at wave 31, one for Jad). Off: 2 more Super restores instead."},
+  regen:{label:"Prayer regeneration potions",plan:true,note:"On: 2 Prayer regen (8 sips). Off: 2 more Super restores instead."},
   chins:{label:"Chinchompas for Jad's healers",plan:false,note:"On: swaps 1 Super restore for a stack of red chins, so one throw tags all four healers. Not needed if you pull the healers around Italy Rock."}
 };
-let invSet=Object.assign({boost:"bastion",food:"angler",regen:true,chins:false},store.get("fcInv",{}));
+let invSet=Object.assign({boost:"divbastion",food:"angler",regen:true,chins:false},store.get("fcInv",{}));
 function invItems(){
-  const b=INVOPT.boost.choices[invSet.boost]||INVOPT.boost.choices.bastion, f=INVOPT.food.choices[invSet.food]||INVOPT.food.choices.angler;
+  const b=INVOPT.boost.choices[invSet.boost]||INVOPT.boost.choices.divbastion, f=INVOPT.food.choices[invSet.food]||INVOPT.food.choices.angler;
   let restores=14+(invSet.regen?0:2)-(invSet.chins?1:0);
   const L=[[2,b[0],b[1],b[2],b[3]],[7,"Saradomin brew","Brew","Main healing. It lowers your other stats, so follow every two sips with a restore.","#d8d65a"],[restores,"Super restore","Rest","Prayer points, and undoes the brew drain. Sip when prayer gets to about a third.","#c8407a"],[3,f[0],f[1],f[2],f[3]]];
-  if(invSet.regen)L.push([2,"Prayer regeneration potion","PRgn","Slowly refills prayer. Drink one at wave 31 and save one for Jad.","#8a5a4c"]);
+  if(invSet.regen)L.push([2,"Prayer regeneration potion","PRgn","Each sip slowly refills prayer for 8 minutes, so 8 sips cover about an hour. Start at wave 31 and re-sip whenever it wears off, keeping a couple for Jad. Don't sip within 10 seconds of logging out at wave 61, because it puts you in combat.","#8a5a4c"]);
   if(invSet.chins)L.push([1,"Red chinchompas (stack)","Chin","One throw tags all four Jad healers. Swap to them when the healers come out, then back to your weapon.","#b8561c"]);
   return L;
 }
@@ -662,12 +662,12 @@ function drawInv(){
   free.filter(i=>!grid[i]).forEach(i=>grid[i]=rest);
   $("inv").innerHTML=grid.map(cell).join("");
   $("invlist").innerHTML=L.map(([n,name,,note])=>`<li><span class="n">${n}×</span><div><b>${esc(name)}</b><div class="muted small">${esc(note)}</div></div></li>`).join("");
-  $("invopts").innerHTML=Object.entries(INVOPT).map(([k,o])=>`<div class="opt"><label for="io-${k}">${o.label}</label><select id="io-${k}" data-k="${k}">${Object.entries(o.choices).map(([v,c])=>`<option value="${v}"${invSet[k]===v?" selected":""}>${c[0]}${v===o.plan?" (plan)":""}</option>`).join("")}</select></div>`).join("")
-   +Object.entries(INVTOG).map(([k,o])=>`<div class="opt"><label><input type="checkbox" data-t="${k}"${invSet[k]?" checked":""}> ${o.label}${o.plan?" (plan)":""}</label><span></span><span class="muted small">${o.note}</span></div>`).join("");
+  $("invopts").innerHTML=Object.entries(INVOPT).map(([k,o])=>`<div class="opt"><label for="io-${k}">${o.label}</label><select id="io-${k}" data-k="${k}">${Object.entries(o.choices).map(([v,c])=>`<option value="${v}"${invSet[k]===v?" selected":""}>${c[0]}${v===o.plan?" (default)":""}</option>`).join("")}</select></div>`).join("")
+   +Object.entries(INVTOG).map(([k,o])=>`<div class="opt"><label><input type="checkbox" data-t="${k}"${invSet[k]?" checked":""}> ${o.label}${o.plan?" (default)":""}</label><span></span><span class="muted small">${o.note}</span></div>`).join("");
   $("invopts").querySelectorAll("select").forEach(s=>s.onchange=()=>{invSet[s.dataset.k]=s.value;store.set("fcInv",invSet);drawInv()});
   $("invopts").querySelectorAll("input[data-t]").forEach(c=>c.onchange=()=>{invSet[c.dataset.t]=c.checked;store.set("fcInv",invSet);drawInv()});
 }
-$("resetInv").onclick=()=>{invSet={boost:"bastion",food:"angler",regen:true,chins:false};store.set("fcInv",invSet);drawInv()};
+$("resetInv").onclick=()=>{invSet={boost:"divbastion",food:"angler",regen:true,chins:false};store.set("fcInv",invSet);drawInv()};
 $("copyGear").onclick=()=>{
   const wp=weaponNow();
   const t="Fire cape setup\n"+GEAR.filter(g=>slotActive(g,wp)).map(g=>{const b=bestOwned(g);return g.slot+": "+(b?b[0]:"-")}).join("\n")+"\n\nInventory\n"+invItems().map(([n,name])=>n+" x "+name).join("\n");
